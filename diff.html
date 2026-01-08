@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Lector Audiolibro Personal</title>
+
+<style>
+body {
+    background:#111;
+    color:#fff;
+    font-family: Arial, sans-serif;
+    max-width:900px;
+    margin:auto;
+    padding:20px;
+}
+
+textarea {
+    width:100%;
+    height:220px;
+    font-size:16px;
+    padding:10px;
+    border-radius:8px;
+    border:none;
+    resize:vertical;
+}
+
+select, input[type=range], button {
+    padding:8px;
+    margin:5px 5px 5px 0;
+    font-size:14px;
+}
+
+button {
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+.leer {background:#2ecc71;}
+.pausar {background:#f1c40f;}
+.detener {background:#e74c3c;}
+.guardar {background:#3498db;}
+
+#audiolibro {
+    margin-top:30px;
+    height:200px;
+    overflow:auto;
+    border:1px solid #333;
+    padding:20px;
+    font-size:18px;
+    line-height:1.6;
+}
+
+.highlight {
+    background:#f1c40f;
+    color:#000;
+}
+
+footer {
+    margin-top:30px;
+    text-align:center;
+    font-size:14px;
+    opacity:0.8;
+}
+</style>
+</head>
+
+<body>
+
+<h1>📖 Lector Audiolibro Personal</h1>
+
+<textarea id="texto" placeholder="Pega o escribe tu texto aquí..."></textarea>
+
+<br>
+
+<label>🎙 Voz:</label>
+<select id="voces"></select>
+
+<label>⚡ Velocidad:</label>
+<input type="range" id="velocidad" min="0.5" max="2" step="0.1" value="1">
+
+<br>
+
+<button class="leer" onclick="leer()">▶ Leer</button>
+<button class="pausar" onclick="speechSynthesis.pause()">⏸ Pausar</button>
+<button class="leer" onclick="speechSynthesis.resume()">⏯ Continuar</button>
+<button class="detener" onclick="detener()">⏹ Detener</button>
+<button class="guardar" onclick="guardarTexto()">💾 Guardar</button>
+
+<h2>🎧 Modo Audiolibro</h2>
+<div id="audiolibro"></div>
+
+<footer>
+    ❤️ Si este lector te ayuda, puedes apoyar su desarrollo<br>
+    <a href="https://www.paypal.me/TUUSUARIO" target="_blank">Donación voluntaria</a>
+</footer>
+
+<script>
+let voces = [];
+let indice = 0;
+let frases = [];
+
+function cargarVoces() {
+    voces = speechSynthesis.getVoices();
+    let select = document.getElementById("voces");
+    select.innerHTML = "";
+    voces.forEach((voz, i) => {
+        let option = document.createElement("option");
+        option.value = i;
+        option.text = voz.name + " (" + voz.lang + ")";
+        select.appendChild(option);
+    });
+}
+
+speechSynthesis.onvoiceschanged = cargarVoces;
+
+function leer() {
+    detener();
+    let texto = document.getElementById("texto").value;
+    if (!texto.trim()) return;
+
+    frases = texto.match(/[^\.!\?]+[\.!\?]+/g) || [texto];
+    indice = 0;
+
+    mostrarAudiolibro();
+    leerFrase();
+}
+
+function leerFrase() {
+    if (indice >= frases.length) return;
+
+    let utter = new SpeechSynthesisUtterance(frases[indice]);
+    utter.voice = voces[document.getElementById("voces").value];
+    utter.rate = document.getElementById("velocidad").value;
+
+    utter.onstart = () => resaltar(indice);
+    utter.onend = () => {
+        indice++;
+        leerFrase();
+    };
+
+    speechSynthesis.speak(utter);
+}
+
+function resaltar(i) {
+    let spans = document.querySelectorAll("#audiolibro span");
+    spans.forEach(s => s.classList.remove("highlight"));
+    spans[i].classList.add("highlight");
+    spans[i].scrollIntoView({behavior:"smooth", block:"center"});
+}
+
+function mostrarAudiolibro() {
+    let cont = document.getElementById("audiolibro");
+    cont.innerHTML = "";
+    frases.forEach(f => {
+        let span = document.createElement("span");
+        span.textContent = f + " ";
+        cont.appendChild(span);
+    });
+}
+
+function detener() {
+    speechSynthesis.cancel();
+}
+
+function guardarTexto() {
+    localStorage.setItem("textoGuardado", document.getElementById("texto").value);
+    alert("Texto guardado ✔");
+}
+
+window.onload = () => {
+    let guardado = localStorage.getItem("textoGuardado");
+    if (guardado) document.getElementById("texto").value = guardado;
+    cargarVoces();
+};
+</script>
+
+</body>
+</html>
